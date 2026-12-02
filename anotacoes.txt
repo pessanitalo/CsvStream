@@ -1,0 +1,6 @@
+já com o caminho aberto em images rode:
+
+podman-compose -f compose.memory.yaml run --rm app-1g
+
+na raiz do projeto rode o comando:
+dotnet src/FileProcessing.App/bin/Release/net10.0/FileProcessing.App.dll

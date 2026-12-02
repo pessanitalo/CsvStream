@@ -1,0 +1,39 @@
+# Teste de memória: roda o "benchmark" (naive, stream, pipeline) dentro de containers
+# com limites diferentes. memswap_limit igual a mem_limit desliga o swap, senão o
+# "naive" trapaceia usando disco.
+#
+# Rode UM por vez (images/run-memory-tests.sh faz isso), senão os tempos se misturam.
+#
+# Variáveis opcionais:
+#   SINK=postgres                      grava no banco (ATENÇÃO: o benchmark apaga as tabelas)
+#   FP_CONNECTION_STRING_CONTAINER=... connection string vista de dentro do container
+#                                      (use host.containers.internal em vez de localhost)
+x-app: &app
+  image: fileprocessing-app:latest
+  build:
+    context: ..
+    dockerfile: images/Dockerfile
+  volumes:
+    - ../data:/app/data:ro
+  environment:
+    FP_CONNECTION_STRING: ${FP_CONNECTION_STRING_CONTAINER:-Host=host.containers.internal;Port=5432;Username=postgres;Password=changeme;Database=dev}
+  command: ["benchmark", "--file", "data/customers.csv", "--sink", "${SINK:-null}"]
+
+services:
+  app-256m:
+    <<: *app
+    container_name: fp-app-256m
+    mem_limit: 256m
+    memswap_limit: 256m
+
+  app-512m:
+    <<: *app
+    container_name: fp-app-512m
+    mem_limit: 512m
+    memswap_limit: 512m
+
+  app-1g:
+    <<: *app
+    container_name: fp-app-1g
+    mem_limit: 1g
+    memswap_limit: 1g
