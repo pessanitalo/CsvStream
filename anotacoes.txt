@@ -1,6 +1,19 @@
-já com o caminho aberto em images rode:
+PASTA: images/ (cd images)
 
+# Teste de memória, sem banco (só 1g)
 podman-compose -f compose.memory.yaml run --rm app-1g
 
-na raiz do projeto rode o comando:
-dotnet src/FileProcessing.App/bin/Release/net10.0/FileProcessing.App.dll
+# Os 3 limites (256m, 512m, 1g), sem banco, salva em images/results/
+./run-memory-tests.sh
+
+# Teste com banco (troque <SENHA>; Database=dev ou homolog)
+SINK=postgres FP_CONNECTION_STRING_CONTAINER='Host=host.containers.internal;Port=5432;Username=postgres;Password=<SENHA>;Database=dev' podman-compose -f compose.memory.yaml run --rm app-1g
+
+# Ver o erro real do modo (quando der FALHOU)
+SINK=postgres FP_CONNECTION_STRING_CONTAINER='...mesma string...' podman-compose -f compose.memory.yaml run --rm app-1g stream --file data/customers.csv --sink postgres --reset
+
+ATENÇÃO: com SINK=postgres o benchmark apaga as tabelas antes de cada modo.
+
+# Resultados (1.000.000 linhas, 1g)
+sem banco: naive 1,58s | stream 1,14s | pipeline 1,31s
+com banco (dev): naive 4,83s | stream 4,73s | pipeline 4,81s
